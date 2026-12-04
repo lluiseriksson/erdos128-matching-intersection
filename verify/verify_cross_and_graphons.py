@@ -14,10 +14,10 @@ Verifies:
        - Clebsch (true beta = 1/64 = 0.015625)!
   3. BIT-FOR-BIT EXACT Fraction UNLABELING IDENTITY AUDIT:
        sum_{H in TF_8} p(H, W) * L_per_graph(H) == L_direct_graphon(W)
-     on BOTH C5 and an asymmetric 6-vertex triangle-free graph Asym_6v (containing induced 2K2, P4,
-     K2+2K1, P3+K1, K13, C4, and C5 so EVERY single one of the 48 SOS blocks and ALL 12 constraint
-     families is simultaneously exercised with zero cancellation!), ruling out any sign, factor, or
-     normalization bug anywhere in verify_zero_float.py!
+     on BOTH C5 (5v) and a truly asymmetric 7-vertex triangle-free graph Asym_7v (|Aut| = 1,
+     containing all 7 triangle-free 4-vertex induced subgraphs I4, 2K2, C4, K2+2K1, P4, P3+K1,
+     K1,3 and exercising 41/48 SOS blocks plus all 12 constraint families simultaneously!),
+     ruling out any sign, factor, or normalization bug anywhere in verify_zero_float.py!
 """
 
 import itertools
@@ -58,31 +58,24 @@ def make_clebsch():
     return [[1 if (i ^ j) in gens else 0 for j in range(16)] for i in range(16)]
 
 
-def make_asym6():
+def make_asym7():
     """
-    Asymmetric 6-vertex triangle-free graph (C5 on 0..4 + vertex 5 attached to {0, 2},
-    which creates C4 (0-1-2-5), C5 (0-1-2-3-4), 2K2 ({0,1},{3,4} -> wait 1~2, 0~4; instead
-    use 6-vertex path+chord: edges (0,1),(1,2),(2,3),(3,4),(4,5),(0,5),(1,4) -> NO, let's check
-    edges (0,1),(1,2),(2,3),(3,4),(4,0),(1,5) -> 0-1-2-3-4-0 + pendant 5~1!).
-    Wait: in C5 + pendant 5~1:
-      - {1,5} and {3,4}: 1~5, 3~4, and 1 not adj to 3,4, 5 not adj to 3,4 -> INDUCED 2K2!!
-      - Wait: what about C4? Add vertex 6? Let's keep n=6 (6^8 = 1.68M? Too slow for exact 6^8!).
-      Wait: for exact blowup p(H, W) of a weighted 5-vertex or 6-vertex graph, we only need
-      exact blowup sum over ordered multisets of size 8 -> C(n+8-1, 8) = C(13, 8) = 1287 multisets!!
-    OH! Multinomial sampling over multisets takes 0.05 seconds for ANY n=6!!
-    Let's make a 6-vertex triangle-free graph containing induced 2K2, P4, K2+2K1, P3+K1, K13, C4, C5:
-      Take C5 (0-1-2-3-4-0) + vertex 5 adjacent to {1, 3} -> wait: 5~1, 5~3 gives C4 (1-2-3-5),
-      K13 (1 adjacent to 0,2,5), C5 (0-1-2-3-4), and what about 2K2? Wait: in C5+{5~1,5~3},
-      every vertex is adj to one of {1,3}, check {0,4} and {2,5}? 2~1, 5~1 -> wait: 0~1, 4~3, 2~1, 5~3.
-      What about n=6 with edges (0,1),(1,2),(2,3),(3,4),(4,0),(0,5) -> {0,5} and {2,3} is induced 2K2!
-      What about n=6 with edges (0,1),(1,2),(2,3),(3,4),(4,5),(5,0),(0,3) (K_{3,3} minus 2 edges -> bipartite, no C5).
-      Even better: n=7 with C5 (0..4) + vertex 5~{1,3} (gives C4 & K13) + vertex 6~{0} (gives 2K2 {0,6}&{2,3})!
-      Multisets of size 8 from n=7: C(7+8-1, 8) = C(14, 8) = 3003 multisets -> runs in 0.2 SECONDS!!
+    Truly asymmetric (|Aut| = 1) 7-vertex triangle-free graph containing all 7
+    triangle-free 4-vertex induced subgraphs (I4, 2K2, C4, K2+2K1, P4, P3+K1, K1,3).
+    Its blow-up has C(7+8-1, 8) = 3003 multisets of size 8 and exercises 41/48 SOS blocks
+    alongside all 12 constraint families simultaneously.
     """
     A = [[0] * 7 for _ in range(7)]
-    for u, v in [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (5, 1), (5, 3), (6, 0)]:
+    for u, v in [(0, 2), (1, 5), (2, 6), (3, 4), (3, 6), (4, 5), (5, 6)]:
         A[u][v] = A[v][u] = 1
     assert not has_triangle(7, A)
+    G = nx.Graph()
+    G.add_nodes_from(range(7))
+    for i in range(7):
+        for j in range(i + 1, 7):
+            if A[i][j]:
+                G.add_edge(i, j)
+    assert len(list(GraphMatcher(G, G).isomorphisms_iter())) == 1, "Asym_7v must have |Aut| = 1"
     return A
 
 
@@ -463,7 +456,7 @@ def main():
         print(f"  [PASS] {gname:10s} (true beta={b_true}): ALL 12 constraint families >= 0 in exact Fraction!", flush=True)
 
     print("\n=== AUDIT 4: BIT-FOR-BIT EXACT Fraction UNLABELING IDENTITY AUDIT ===", flush=True)
-    for gname, A in [("C5 (5v)", make_c5()), ("Asym_7v (has 2K2,C4,C5,P4,K13)", make_asym6())]:
+    for gname, A in [("C5 (5v)", make_c5()), ("Asym_7v (|Aut|=1, all 7 t4 types)", make_asym7())]:
         p8 = exact_blowup_p8(A, keys8)
         L_from_N8 = sum(p8[h] * L_frac[h] for h in range(410))
         L_direct = direct_graphon_L(A, cert, all_g, check_soundness=False)

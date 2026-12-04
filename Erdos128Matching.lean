@@ -269,9 +269,28 @@ theorem clebsch_all_2k2_from_zero :
     simp_all
   exact clebsch_2k2_from_zero_aux x3 x1 h1.1 h1.2.1 h1.2.2 x2 h
 
-/-- Count of induced 2K2 tuples with x0 = 0 in Clebsch is strictly positive (60 tuples, so 960 total in Clebsch). -/
+/-- Concrete witness that induced 2K2 tuples with x0 = 0 exist in Clebsch. -/
 theorem clebsch_2k2_exists :
     clebschIs2K2 ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨6, by decide⟩ ⟨7, by decide⟩ = true := by
+  decide
+
+/-- Count of ordered induced 2K2 tuples (0, x3, x1, x2) with x0 = 0 in Clebsch. -/
+def clebsch2K2CountFromZero : Nat :=
+  Fin.foldl 16 (fun acc x3 =>
+    if clebschAdj ⟨0, by decide⟩ x3 then
+      Fin.foldl 16 (fun acc2 x1 =>
+        if !clebschAdj ⟨0, by decide⟩ x1 && !clebschAdj x3 x1 then
+          Fin.foldl 16 (fun acc3 x2 =>
+            if clebschIs2K2 ⟨0, by decide⟩ x3 x1 x2 then acc3 + 1 else acc3) acc2
+        else acc2) acc
+    else acc) 0
+
+set_option maxRecDepth 8192 in
+/-- Exact kernel-verified count: there are exactly 30 ordered induced 2K2 tuples with x0 = 0
+    in Clebsch, hence 16 * 30 = 480 total ordered induced 2K2 tuples (and 480 / 8 = 60 unordered
+    induced 2K2 subgraphs). -/
+theorem clebsch_2k2_count_from_zero :
+    clebsch2K2CountFromZero = 30 ∧ 16 * clebsch2K2CountFromZero = 480 ∧ 480 / 8 = 60 := by
   decide
 
 /-- Explicit Petersen graph on Fin 10 (Kneser graph KG(5,2), 10 two-element subsets of {0..4}). -/

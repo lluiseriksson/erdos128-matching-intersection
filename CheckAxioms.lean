@@ -13,6 +13,7 @@ import Erdos128Matching
 #print axioms Erdos128Matching.clebsch_ucrown_xor_shift
 #print axioms Erdos128Matching.clebsch_all_2k2_from_zero
 #print axioms Erdos128Matching.clebsch_2k2_exists
+#print axioms Erdos128Matching.clebsch_2k2_count_from_zero
 #print axioms Erdos128Matching.petersen_basic_props
 #print axioms Erdos128Matching.petersen_all_2k2_exact
 #print axioms Erdos128Matching.bipartite_extreme_point_cubic_identity

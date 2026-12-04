@@ -22,8 +22,8 @@ This strictly improves:
    On the Clebsch graph $\mathrm{srg}(16, 5, 0, 2)$, Razborov's 1-edge method stalls at $\frac{27}{1024} = 0.026367$ and the 2-seed $E_2$ union $N(x_1) \cup N(x_2)$ stalls at $\frac{3}{128} = 0.0234375$. For **every** induced $2K_2$ in Clebsch, $U(e_1, e_2)$ is **identically balanced** ($|U(e_1, e_2)| = 8 = n/2$, $s = 0$) and spans exactly $4$ edges on each side, achieving the **exact true sparse-half optimum $\beta(\mathrm{Clebsch}) = \frac{1}{64} = 0.015625$** (locally recovering the even-parity Hamming max-cut). On the Petersen graph, $U(e_1, e_2)$ is an independent set of size $4$ ($r_U = 0$) for every induced $2K_2$.
 3. **Generalized Asymmetric Diamond & Fractional Universal Partition Theorem with Mantel–Bipartite Sharpening:**
    Extends the Universal Partition Theorem to arbitrary continuous fractional vertex weightings $w : V \to [0, 1]$ and the full feasibility diamond $|\delta| + |\kappa| \le \frac{1}{2}$ ($\alpha = \frac{1}{2} + \delta$). Whenever $U = A \sqcup B$ is bipartite ($a, b \le \frac{1}{2}$), extreme-point filling proves $2u\beta \le (1-u)r_U$ on $u \ge \frac{1}{2}$, hence $2\beta(1 - 2s + 2s^2) \le r_U$ on $s \le 0$; combined with Mantel's theorem $\rho \le \frac{1}{2}$, this strictly shrinks the AM-GM penalty by $\theta(\lambda) = \frac{1/2 - 8\beta}{1/2 - 8\beta + 2 w_0 \beta \lambda} < 1$ with zero increase in flag-algebra degree.
-4. **Complete $N = 8$ Seeded Universal-Partition Saturation Analysis:**
-   Exhaustive Boolean and continuous-fractional optimization over all 2-, 3-, and 4-seed types on the tight boundary extremal $d^*_8$ ($\beta \approx 0.02478$, $\rho \approx 0.293$) identifies the near-regular Petersen/Clebsch hybrid obstruction governing $N = 8$ saturation.
+4. **Empirical $N = 8$ Seeded Universal-Partition Saturation Analysis:**
+   Exhaustive Boolean subset enumeration ($36{,}031$ subsets) and $15$-restart L-BFGS-B local continuous optimization over all 3- and 4-seed types on the archived tight boundary dual pseudographon $d^*_8$ (`certificates/d_star_n8_tight.json`, $\beta_{\mathrm{sdp}} = 0.024813$, $\rho = 0.293074$) yields an empirical floor of $0.024758$ on a near-regular Petersen/Clebsch hybrid obstruction (reproduced standalone in ~9s by [`solver/saturation_scan_n8.py`](solver/saturation_scan_n8.py)).
 
 ## Verification Architecture
 
@@ -31,8 +31,9 @@ This strictly improves:
 |---|---|---|
 | [`certificates/erdos128_n8_31_1250.json`](certificates/erdos128_n8_31_1250.json) | $N=8$ ($410$ TF graphs), $48$ SOS blocks ($1{,}690$ squares) + $185$ rooted SOS squares, scale $D = 10^6$, SHA-256 `00e13a13...fb2659` | $\beta \le \frac{31}{1250} = 0.0248$, $\max_H \mathcal{L}(H) \le -2.814 \times 10^{-4}$ |
 | [`verify/verify_zero_float.py`](verify/verify_zero_float.py) | Self-audited pure Python stdlib (`ZERO_FLOAT_AST_CLEAN`, 0 floats, `int`/`Fraction` only, constructive $Q = V^\top V$, independent 2-neighborhood bipartiteness audit) | **410/410 strictly negative (~15s)** |
-| [`verify/verify_cross_and_graphons.py`](verify/verify_cross_and_graphons.py) | OEIS `A006785(1..8)` + Graph Atlas ($N=7$) + VF2 pairwise non-isomorphism ($410$ graphs) + extremal graphon soundness ($C_5$, Petersen, Clebsch) + bit-for-bit exact `Fraction` unlabeling identity on $C_5$ and `Asym_7v` | **Exact diff = 0 on all audits** |
-| [`Erdos128Matching.lean`](Erdos128Matching.lean) | Standalone Lean `4.36.0` (zero Mathlib, `-DwarningAsError=true`, `0 sorry`, `0 native_decide`, standard axioms only via [`CheckAxioms.lean`](CheckAxioms.lean)) | **22/22 theorems green (~10s)** |
+| [`verify/verify_cross_and_graphons.py`](verify/verify_cross_and_graphons.py) | OEIS `A006785(1..8)` + Graph Atlas ($N=7$) + VF2 pairwise non-isomorphism ($410$ graphs) + extremal graphon soundness ($C_5$, Petersen, Clebsch) + bit-for-bit exact `Fraction` unlabeling identity on $C_5$ and truly asymmetric `Asym_7v` (`|Aut|=1`, 41/48 SOS blocks) | **Exact diff = 0 on all audits** |
+| [`Erdos128Matching.lean`](Erdos128Matching.lean) | Standalone Lean `4.36.0` (zero Mathlib, `-DwarningAsError=true`, `0 sorry`, `0 native_decide`, standard axioms only via [`CheckAxioms.lean`](CheckAxioms.lean)) | **23/23 theorems green (~7s)** |
+| [`solver/saturation_scan_n8.py`](solver/saturation_scan_n8.py) | Standalone exhaustive Boolean ($36{,}031$ subsets) + 15-restart L-BFGS-B empirical saturation scan on [`certificates/d_star_n8_tight.json`](certificates/d_star_n8_tight.json) | **Floor 0.024758 (~9s)** |
 
 ## Quick Reproduction
 
@@ -43,9 +44,12 @@ python3 verify/verify_zero_float.py
 # 2. Independent Atlas/VF2, extremal graphon soundness & bit-for-bit unlabeling identity audit
 python3 verify/verify_cross_and_graphons.py
 
-# 3. Standalone Lean 4.36.0 verification (-DwarningAsError=true) & axiom audit
+# 3. Standalone Lean 4.36.0 verification (-DwarningAsError=true) & axiom audit (23 theorems)
 lake env lean -DwarningAsError=true Erdos128Matching.lean
 lake build && lake env lean CheckAxioms.lean
+
+# 4. Standalone empirical N=8 saturation scan on archived d*_8 (~9s)
+python3 solver/saturation_scan_n8.py
 ```
 
 ## Attribution & License

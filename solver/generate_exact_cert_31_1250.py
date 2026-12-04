@@ -17,6 +17,7 @@ Key rigor design:
   - Performs an immediate ORIGINAL-COORDINATE float check before writing JSON, and then
     verify/verify_zero_float.py verifies 100% in exact Python int/Fraction arithmetic!
 """
+import argparse
 import hashlib
 import json
 import os
@@ -25,16 +26,21 @@ import time
 import numpy as np
 import cvxpy as cp
 
-REPO_SOLVER = os.path.abspath("sync/erdos-128-sparse-halves/solver")
-SCRATCH_DIR = r"C:\Users\LLUERI\.gemini\antigravity\brain\5773a422-abea-44e2-a5f2-e590f09da878\scratch"
-sys.path.insert(0, REPO_SOLVER)
-sys.path.insert(0, SCRATCH_DIR)
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT_DIR, "verify"))
+from verify_zero_float import gen_tf_graphs_up_to
 
-from phase_a_flag_test import gen_tf_graphs_up_to
-from solve_n8_explore import build_n8_sos_fast
-from sym_n8_and_n7_fine import build_sym_basis_for_type
-from n8_breakthrough_test import build_up_expr, CACHE_PATH, EXTRA_CACHE
-from n8_push_below_248 import V9_CACHE
+
+def load_solver_deps(companion_solver_dir, cache_dir):
+    """Load symmetry-reduction and N=8 tensor cache builders from configured directories."""
+    for d in (companion_solver_dir, cache_dir):
+        if d and os.path.isdir(d) and d not in sys.path:
+            sys.path.insert(0, d)
+    from solve_n8_explore import build_n8_sos_fast
+    from sym_n8_and_n7_fine import build_sym_basis_for_type
+    from n8_breakthrough_test import build_up_expr, CACHE_PATH, EXTRA_CACHE
+    from n8_push_below_248 import V9_CACHE
+    return build_n8_sos_fast, build_sym_basis_for_type, build_up_expr, CACHE_PATH, EXTRA_CACHE, V9_CACHE
 
 
 def psd_to_int_rows(mat, D, eig_tol=1e-9, B_lift=None):
@@ -54,9 +60,12 @@ def psd_to_int_rows(mat, D, eig_tol=1e-9, B_lift=None):
     return rows
 
 
-def main(beta_num=31, beta_den=1250, D=10**6):
+def main(beta_num=31, beta_den=1250, D=10**6, companion_solver_dir=None, cache_dir=None):
     t0 = time.time()
     beta = beta_num / beta_den
+    build_n8_sos_fast, build_sym_basis_for_type, build_up_expr, CACHE_PATH, EXTRA_CACHE, V9_CACHE = load_solver_deps(
+        companion_solver_dir, cache_dir
+    )
     print(f"=== GENERATING EXACT N=8 CERTIFICATE FOR beta <= {beta_num}/{beta_den} = {beta:.6f} (D={D}) ===", flush=True)
 
     all_g = gen_tf_graphs_up_to(8)
@@ -438,7 +447,7 @@ def main(beta_num=31, beta_den=1250, D=10**6):
         "t3_terms": t3_terms,
         "t4_terms": t4_terms,
     }
-    out_dir = os.path.abspath("erdos128-matching-intersection/certificates")
+    out_dir = os.path.join(ROOT_DIR, "certificates")
     os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, f"erdos128_n8_{beta_num}_{beta_den}.json")
     raw = json.dumps(cert, separators=(",", ":")).encode("utf-8")
@@ -449,4 +458,11 @@ def main(beta_num=31, beta_den=1250, D=10**6):
 
 
 if __name__ == "__main__":
-    main(31, 1250, D=10**6)
+    ap = argparse.ArgumentParser(description="Regenerate exact rational N=8 certificate via CLARABEL SDP.")
+    ap.add_argument("--beta-num", type=int, default=31)
+    ap.add_argument("--beta-den", type=int, default=1250)
+    ap.add_argument("--denom", type=int, default=10**6)
+    ap.add_argument("--companion-solver", default=os.environ.get("ERDOS128_COMPANION_SOLVER", ""))
+    ap.add_argument("--cache-dir", default=os.environ.get("ERDOS128_CACHE_DIR", ""))
+    args = ap.parse_args()
+    main(args.beta_num, args.beta_den, D=args.denom, companion_solver_dir=args.companion_solver, cache_dir=args.cache_dir)

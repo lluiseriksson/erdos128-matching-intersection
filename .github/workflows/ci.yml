@@ -17,14 +17,17 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install networkx for independent cross-audit
-        run: pip install networkx
+      - name: Install networkx, numpy, scipy for cross-audit and saturation scan
+        run: pip install networkx numpy scipy
 
       - name: AST-audited zero-float verification of N=8 31/1250 certificate
         run: python3 verify/verify_zero_float.py
 
       - name: Independent Atlas/VF2, extremal graphon soundness & bit-for-bit unlabeling audit
         run: python3 verify/verify_cross_and_graphons.py
+
+      - name: Standalone empirical N=8 saturation scan on archived d*_8
+        run: python3 solver/saturation_scan_n8.py
 
       - name: Install elan & Lean 4.36.0
         run: |
